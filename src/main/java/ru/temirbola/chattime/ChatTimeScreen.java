@@ -3,7 +3,6 @@ package ru.temirbola.chattime;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.CyclingButtonWidget;
 import net.minecraft.text.Text;
 import java.util.List;
 
@@ -17,12 +16,12 @@ public class ChatTimeScreen extends Screen {
         clearChildren();
         int cx = width / 2, y = 42, w = 250;
         addDrawableChild(ButtonWidget.builder(Text.literal("Время: " + (ChatTimeClient.CONFIG.enabled ? "ВКЛ" : "ВЫКЛ")), b -> { ChatTimeClient.CONFIG.enabled = !ChatTimeClient.CONFIG.enabled; rebuild(); }).dimensions(cx-w/2,y,w,20).build()); y += 25;
-        if (page == 0) {
-            addDrawableChild(CyclingButtonWidget.<String>builder(v -> Text.literal("Формат: " + v), ChatTimeClient.CONFIG.format).values(List.of("HH", "HH:mm", "HH:mm:ss", "hh:mm a")).build(cx-w/2,y,w,20,(b,v)->{ChatTimeClient.CONFIG.format=v;})); y += 25;
-            addDrawableChild(CyclingButtonWidget.<String>builder(v -> Text.literal("Часовой пояс: " + zoneLabel(v)), ChatTimeClient.CONFIG.zone).values(List.of("SYSTEM", "UTC", "Europe/Moscow", "Europe/London", "Europe/Amsterdam", "Asia/Tokyo", "America/New_York", "OFFSET:+03:00", "OFFSET:+05:00")).build(cx-w/2,y,w,20,(b,v)->{ChatTimeClient.CONFIG.zone=v;})); y += 25;
-            addDrawableChild(CyclingButtonWidget.<String>builder(v -> Text.literal("Позиция: " + posLabel(v)), ChatTimeClient.CONFIG.position).values(List.of("BEFORE_MESSAGE", "AFTER_NAME", "END")).build(cx-w/2,y,w,20,(b,v)->{ChatTimeClient.CONFIG.position=v;})); y += 25;
-            addDrawableChild(CyclingButtonWidget.<String>builder(v -> Text.literal("Разделитель: " + v), ChatTimeClient.CONFIG.separator).values(List.of("│", "|", "•", "◈", "»", "—")).build(cx-w/2,y,w,20,(b,v)->{ChatTimeClient.CONFIG.separator=v;})); y += 25;
-            addDrawableChild(CyclingButtonWidget.<String>builder(v -> Text.literal("Цвет времени: " + colorLabel(v)), ChatTimeClient.CONFIG.timeColor).values(List.of("§7", "§f", "§e", "§a", "§b", "§d", "§c", "§6")).build(cx-w/2,y,w,20,(b,v)->{ChatTimeClient.CONFIG.timeColor=v;})); y += 25;
+        cycleY = y;\n        if (page == 0) {
+            addCycle("Формат", ChatTimeClient.CONFIG.format, List.of("HH", "HH:mm", "HH:mm:ss", "hh:mm a"), v -> ChatTimeClient.CONFIG.format=v); y += 25;
+            addCycle("Часовой пояс", ChatTimeClient.CONFIG.zone, List.of("SYSTEM", "UTC", "Europe/Moscow", "Europe/London", "Europe/Amsterdam", "Asia/Tokyo", "America/New_York", "OFFSET:+03:00", "OFFSET:+05:00"), v -> ChatTimeClient.CONFIG.zone=v); y += 25;
+            addCycle("Позиция", posLabel(ChatTimeClient.CONFIG.position), List.of("Перед сообщением", "После ника", "В конце"), v -> ChatTimeClient.CONFIG.position=switch(v){case "После ника"->"AFTER_NAME";case "В конце"->"END";default->"BEFORE_MESSAGE";}); y += 25;
+            addCycle("Разделитель", ChatTimeClient.CONFIG.separator, List.of("│", "|", "•", "◈", "»", "—"), v -> ChatTimeClient.CONFIG.separator=v); y += 25;
+            addCycle("Цвет времени", colorLabel(ChatTimeClient.CONFIG.timeColor), List.of("§7", "§f", "§e", "§a", "§b", "§d", "§c", "§6"), v -> ChatTimeClient.CONFIG.timeColor=v); y += 25;
             addDrawableChild(ButtonWidget.builder(Text.literal("Жирное время: " + (ChatTimeClient.CONFIG.bold ? "Да" : "Нет")), b -> {ChatTimeClient.CONFIG.bold=!ChatTimeClient.CONFIG.bold; rebuild();}).dimensions(cx-w/2,y,w,20).build()); y += 25;
         } else {
             String[] labels = {"Сообщения игроков", "Свои сообщения", "Личные сообщения", "Системные", "Смерти", "Достижения", "Уведомления сервера", "Сообщения плагинов", "Команды", "Прочее"};
@@ -32,7 +31,7 @@ public class ChatTimeScreen extends Screen {
         addDrawableChild(ButtonWidget.builder(Text.literal("Сбросить настройки"),b->{ChatTimeClient.CONFIG=new ChatTimeConfig();rebuild();}).dimensions(cx-w/2,height-51,w,20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Сохранить и закрыть"),b->{ChatTimeClient.CONFIG.save();client.setScreen(parent);}).dimensions(cx-w/2,height-26,w,20).build());
     }
-    private boolean getCategory(int i) { var c=ChatTimeClient.CONFIG; return switch(i){case 0->c.playerMessages;case 1->c.ownMessages;case 2->c.privateMessages;case 3->c.systemMessages;case 4->c.deathMessages;case 5->c.advancementMessages;case 6->c.serverMessages;case 7->c.pluginMessages;case 8->c.commandMessages;default->c.otherMessages;}; }
+    private void addCycle(String label, String current, List<String> options, java.util.function.Consumer<String> setter) {\n        int cx=width/2, w=250;\n        addDrawableChild(ButtonWidget.builder(Text.literal(label + ": " + current), b -> { int i=options.indexOf(current); setter.accept(options.get((i+1+options.size())%options.size())); ChatTimeClient.CONFIG.save(); rebuild(); }).dimensions(cx-w/2, cycleY, w, 20).build());\n        cycleY += 25;\n    }\n    private int cycleY;\n    private boolean getCategory(int i) { var c=ChatTimeClient.CONFIG; return switch(i){case 0->c.playerMessages;case 1->c.ownMessages;case 2->c.privateMessages;case 3->c.systemMessages;case 4->c.deathMessages;case 5->c.advancementMessages;case 6->c.serverMessages;case 7->c.pluginMessages;case 8->c.commandMessages;default->c.otherMessages;}; }
     private void setCategory(int i, boolean v) { var c=ChatTimeClient.CONFIG; switch(i){case 0->c.playerMessages=v;case 1->c.ownMessages=v;case 2->c.privateMessages=v;case 3->c.systemMessages=v;case 4->c.deathMessages=v;case 5->c.advancementMessages=v;case 6->c.serverMessages=v;case 7->c.pluginMessages=v;case 8->c.commandMessages=v;default->c.otherMessages=v;} }
     private String zoneLabel(String s){return s.equals("SYSTEM")?"Авто / системный":s;}
     private String posLabel(String s){return switch(s){case "AFTER_NAME"->"После ника";case "END"->"В конце";default->"Перед сообщением";};}
