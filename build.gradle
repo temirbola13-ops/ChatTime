@@ -8,7 +8,11 @@ group = project.maven_group
 
 base { archivesName = project.archives_base_name }
 
-repositories { maven { url = 'https://maven.fabricmc.net/' }; mavenCentral() }
+repositories {
+    maven { url = 'https://maven.fabricmc.net/' }
+    maven { url = 'https://maven.terraformersmc.com/releases/' }
+    mavenCentral()
+}
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
