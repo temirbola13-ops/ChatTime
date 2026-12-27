@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "ru.temirbola.chattime.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["ChatHudMixin"],
+  "injectors": { "defaultRequire": 0 }
+}
